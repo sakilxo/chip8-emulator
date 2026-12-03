@@ -33,3 +33,50 @@ void chip8_init(Chip8 *c, Chip8Quirks quirks) {
     c -> draw_flag = true;
     srand(1);   // main.c reseeds with time
 }
+
+bool chip8_load_rom(Chip8 *c, const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) {
+        perror(path);
+        return false;
+    }
+    size_t max = CHIP8_MEM_SIZE - CHIP8_START_ADDR;
+    size_t n = fread(&c -> memory[CHIP8_START_ADDR], 1, max + 1, f);
+    fclose(f);
+    if (n == 0 || n > max) {
+        fprintf(stderr, "%s: bad ROM size (%zu bytes, max %zu) \n", path, n, max);
+        return false;
+    }
+    return true;
+}
+
+void chip8_tick_timers(Chip8 *c) {
+    if (c -> delay_timer > 0)
+        c -> delay_timer--;
+    if (c -> sound_timer > 0)
+        c -> sound_timer--;
+}
+
+static void op_draw(Chip8 *c, uint8_t x, uint8_t y, uint8_t n) {
+    // read co ordinates first: x or y maybe 0xF so we overwrite VF 
+    uint8_t px = c -> V[x] % CHIP8_WIDTH;
+    uint8_t py = c -> V[y] % CHIP8_HEIGHT;
+    c -> V[0xF] = 0;
+
+    for (uint8_t row = 0; row < n; row++) {
+        if (py + row >= CHIP8_HEIGHT)
+            break;      // chip at bottom
+        uint8_t sprite = MEM(c -> I + row);
+        for (uint8_t col = 0; col < 8; col++) {
+            if (px + col >= CHIP8_WIDTH)
+                break;      // clip at right side
+            if (sprite & (0x80 >> col)) {
+                uint8_t *pixel = &c -> display[(py + row) * CHIP8_WIDTH + (px + col)];
+                if (*pixel) c -> V[0xF] = 1;
+                *pixel ^= 1;
+            }
+        }
+    }
+    c -> draw_flag = true;
+
+}
