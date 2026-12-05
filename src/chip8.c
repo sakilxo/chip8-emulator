@@ -80,3 +80,41 @@ static void op_draw(Chip8 *c, uint8_t x, uint8_t y, uint8_t n) {
     c -> draw_flag = true;
 
 }
+
+void chip8_cycle(Chip8 *c) {        // fetch
+    uint16_t op = (uint16_t)(MEM(c -> pc) << 8 | MEM(c -> pc +1));
+    c -> pc = (c -> pc + 2) & 0x0FFF;
+
+    // decode helper
+    uint8_t x = (op >> 8) & 0xF;
+    uint8_t y = (op >> 4) & 0xF;
+    uint8_t n = op & 0xF;
+    uint8_t nn = op & 0xFF;
+    uint16_t nnn = op & 0xFFF;
+
+    // execute
+    switch (op >> 12) {
+    case 0x0:
+        if (op == 0x00E0) {
+            memset(c -> display, 0, sizeof c -> display);
+            c -> draw_flag = true;
+        } else if (op == 0x00EE) {
+            if (c -> sp == 0) {
+                fprintf(stderr, "stack underflow at %03X\n", c -> pc -2);
+            } else {
+                c -> pc = c -> stack[--c -> sp];
+            }
+        }       // 0NNN is ignored [machine code routine]
+        break;
+
+    case 0x1: c -> pc = nnn; break;
+
+    case 0x2:
+        if (c -> sp >= CHIP8_STACK_SIZE) {
+            fprintf(stderr, "stack overflow at %03X \n", c -> pc - 2);
+        } else {
+            c -> stack[c -> sp++] = c -> pc;
+            c -> pc = nnn;
+        }
+        break;
+}
