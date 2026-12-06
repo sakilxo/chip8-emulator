@@ -117,4 +117,57 @@ void chip8_cycle(Chip8 *c) {        // fetch
             c -> pc = nnn;
         }
         break;
+
+    case 0x3: if (c -> V[x] == nn) c -> pc = (c -> pc + 2) & 0xFFF; break;
+    
+    case 0x4: if (c -> V[x] != nn) c -> pc = (c -> pc + 2) & 0xFFF; break;
+
+    case 0x5: if (n == 0 && c -> V[x] == c -> V[y]) c -> pc = (c -> pc + 2) & 0xFFF; break;
+
+    case 0x6: c -> V[x] = nn; break;
+
+    case 0x7: c -> V[x] += nn; break;       // no carry flag
+
+    case 0x8: {
+        uint8_t flag;
+        switch (n) {
+            case 0x0: c -> V[x] = c -> V[y]; break;
+            case 0x1: c -> V[x] |= c -> V[y]; break;
+            case 0x2: c -> V[x] &= c -> V[y]; break;
+            case 0x3: c -> V[x] ^= c -> V[y]; break;
+            case 0x4: {
+                uint16_t sum = c -> V[x] + c -> V[y];
+                c -> V[x] = sum & 0xFF;
+                c -> V[0xF] = sum > 0xFF;   // set vf last so it gets if x == F
+                break;
+            }
+            case 0x5: 
+                flag = c -> V[x] >= c -> V[y];
+                c -> V[x] -= c -> V[y];
+                c -> V[0xF] = flag;
+                break;
+            case 0x6:
+                if (c -> quirks.shift_uses_vy) c -> V[x] = c -> V[y];
+                flag = c -> V[x] & 1;
+                c -> V[x] >>= 1;
+                c -> V[0xF] = flag;
+                break;
+            case 0x7: 
+                flag = c -> V[y] >= c -> V[x];
+                c -> V[x] = c -> V [y] - c -> V[x];
+                c -> V[0xF] = flag;
+                break;
+            case 0xE:
+                if (c -> quirks.shift_uses_vy) c -> V[x] = c -> V[y];
+                flag = (c -> V[x] >> 7) & 1;
+                c -> V[x] <<= 1;
+                c -> V[0xF] = flag;
+                break;
+            default:
+                fprintf(stderr, "unknown opcode %04X \n", op);
+        }
+        break;
+    }
+
+    case 0x9:
 }
