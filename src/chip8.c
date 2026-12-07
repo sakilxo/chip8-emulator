@@ -169,5 +169,28 @@ void chip8_cycle(Chip8 *c) {        // fetch
         break;
     }
 
-    case 0x9:
+    case 0x9: if (n == 0 && c -> V[x] != c -> V[y]) c -> pc = (c -> pc + 2) & 0xFFF; break;
+
+    case 0xA: c -> I = nnn; break;
+
+    case 0xB: 
+        c -> pc = (nnn + (c -> quirks.jump_uses_vx ? c -> V[x] : c -> V[0])) & 0xFFF; 
+    break;
+
+    case 0xC: c -> V[x] = (uint8_t)(rand() & nn); break;
+
+    case 0xD: op_draw(c, x , y, n); break;
+
+    case 0xE:
+        if (nn == 0x9E) {
+            if (c -> keys[c -> V[x] & 0xF]) c -> pc = (c -> pc + 2) & 0xFFF;
+        } else if (nn == 0xA1) {
+            if (!c -> keys[c ->V[x] & 0xF]) c -> pc = (c -> pc + 2) & 0xFFF;
+        } else {
+            printf(stderr, "unknown opcode %04X \n", op);
+        }
+        break;
+
+    case 0xF: 
+
 }
