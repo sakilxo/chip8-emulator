@@ -192,5 +192,48 @@ void chip8_cycle(Chip8 *c) {        // fetch
         break;
 
     case 0xF: 
-
+        switch (nn) {
+            case 0x07: c -> V[x] = c -> delay_timer; break;
+            case 0x15: c -> delay_timer = c -> V[x]; break;
+            case 0x18: c -> sound_timer = c -> V[x]; break;
+            case 0x1E:
+                c -> I += c -> V[x];
+                if (c -> I > 0x0FFF) {
+                    c -> V[0xF] = 1;
+                    c -> I &= 0x0FFF;
+                }
+                break;
+            case 0x0A: {        // wait for a key, rerun this intruc until one is held
+                bool pressed = false;
+                for (uint8_t k = 0; k < 16; k++) {
+                    if (c -> keys[k]) {
+                        c -> V[x] = k;
+                        pressed = true;
+                        break;
+                    }
+                }
+                if (!pressed) c -> pc = (c -> pc - 2) & 0xFFF;
+                break;
+            }
+            case 0x29: c -> I = CHIP8_FONT_ADDR * (c -> V[x] & 0xF) * 5; break;
+            case 0x33: {
+                uint8_t v = c -> V[x];
+                MEM(c -> I) = v / 100;
+                MEM(c -> I + 1) = (v / 10) % 10;
+                MEM(c -> I + 2) = v % 10;
+                break;
+            }
+            case 0x55: 
+                for (uint8_t i = 0; i <= x; i++) MEM(c -> I + i) = c -> V[i];
+                if (c -> quirks.load_store_inc_i) c -> I += x + 1;
+                break;
+            case 0x65:
+                for (uint8_t i = 0; i <= x; i++) c -> V[i] = MEM(c -> I + i);
+                if (c -> quirks.load_store_inc_i) c -> I += x + 1;
+                break;
+            default:
+                fprintf(stderr, "unknown opcode %04X \n", op);
+        }
+        break;
+    }
 }
