@@ -237,3 +237,11 @@ void chip8_cycle(Chip8 *c) {        // fetch
         break;
     }
 }
+
+void chip8_dump(const Chip8 *c) {
+    uint16_t pc = c -> pc;
+    uint16_t op = (uint16_t)(c -> memory[pc & 0xFFF] << 8 | c -> memory[(pc + 1) & 0xFFF]);
+    printf("PC = %03X OP = %04X I = %03X SP = %u DT = %02X ST = %02X \n", pc, op, c -> I, c -> sp, c -> delay_timer, c -> sound_timer);
+    for (int i = 0; i < 16; i++) printf("V%X = %02X %s", i, c -> V[i], i == 7 ? "\n" : " ");
+    printf("\n");
+}
