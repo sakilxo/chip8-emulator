@@ -43,4 +43,30 @@ static bool parse_args(int argc, char **argv, Config *cfg) {
     cfg -> ips = 700;
     cfg -> scale = 12;
     memset(&cfg -> quirks, 0, sizeof cfg -> quirks);
+
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--ips") && i + 1 < argc) cfg -> ips = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--scale") && i + 1 < argc) cfg -> scale = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--shift-vy")) cfg -> quirks.shift_uses_vy = true;
+        else if (!strcmp(argv[i], "--jump-vx")) cfg -> quirks.jump_uses_vx = true;
+        else if (!strcmp(argv[i], "--inc-i")) cfg -> quirks.load_store_inc_i = true;
+        else if (argv[i][0] != '-' && !cfg -> rom) cfg -> rom = argv[i];
+        else return false;
+    }
+    return cfg -> rom && cfg -> ips > 0 && cfg -> scale > 0;
+}
+
+// audio: a square wave beep while sound_timer > 0
+typedef struct { double phase; }BeepState;
+
+static void audio_callback(void *userdata, Uint8 *stream, int len) {
+    BeepState *b = userdata;
+    int16_t *out = (uint16_t *)stream;
+    int samples = len / (int)sizeof(uint16_t);
+
+    for (int i = 0; i < samples; i++) {
+        out[i] = b -> phase < 0.5 ? 3000 : -3000;
+        b -> phase += 440.0 / 44100.0;
+        if (b -> phase >= 1.0) b -> phase -= 1.0;
+    }
 }
