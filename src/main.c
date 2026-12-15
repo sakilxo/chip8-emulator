@@ -70,3 +70,40 @@ static void audio_callback(void *userdata, Uint8 *stream, int len) {
         if (b -> phase >= 1.0) b -> phase -= 1.0;
     }
 }
+
+// main
+static void reset(Chip8 *c, const Config *cfg) {
+    chip8_init(c, cfg -> quirks);
+    srand((unsigned)time(NULL));
+    chip8_load_rom(c, cfg -> rom);
+}
+
+int main(int argc, char **argv) {
+    Config cfg;
+    if (!parse_args(argc, argv, &cfg)) {
+        usage(argv[0]);
+        return 1;
+    }
+
+    Chip8 chip8;
+    chip8_init(&chip8, cfg.quirks);
+    srand((unsigned)time(NULL));
+    if (!chip8_load_rom(&chip8, cfg.rom)) return 1;
+
+    if (SDL_Init(SDl_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS) != 0) {
+        fprintf(stderr, "SDL_Init: %s \n", SDL_GetError());
+        return 1;
+    }
+
+    SDL_Window *window = SDL_CreateWindow("CHIP-8", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, CHIP8_WIDTH * cfg.scale, CHIP8_HEIGHT * cfg.scale, SDL_WINDOW_RESIZABLE);
+    SDL_Renderer *renderer = window ? SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC) : NULL;
+    if (!window || !renderer) {
+        fprintf(stderr, "SDL window/renderer: %s \n", SDL_GetError());
+        return 1;
+    }
+
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");        // crisp pixels 
+    SDL_RenderSetLogicalSize(renderer, CHIP8_WIDTH, CHIP8_HEIGHT);
+    SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, CHIP8_WIDTH, CHIP8_HEIGHT);
+
+}
