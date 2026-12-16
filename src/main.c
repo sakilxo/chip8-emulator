@@ -106,4 +106,48 @@ int main(int argc, char **argv) {
     SDL_RenderSetLogicalSize(renderer, CHIP8_WIDTH, CHIP8_HEIGHT);
     SDL_Texture *texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, CHIP8_WIDTH, CHIP8_HEIGHT);
 
+    BeepState beep = {0};
+    SDL_AudioSpec want = {0}, have;
+    want.freq = 44100;
+    want.format = AUDIO_S16SYS;
+    want.channels = 1;
+    want.samples = 512;
+    want.callback = audio_callback;
+    want.userdata = &beep;
+    SDL_AudioDeviceID audio = SDL_OpenAdudioDevice(NULL, 0, &want, &have, 0);
+
+    if (!audio) fprintf(stderr, "audio disabled: %s \n", SDL_GetError());
+
+    const double frame_ms = 1000.0 / 60.0;
+    const uint64_t freq = SDL_GetPerformanceFrequency();
+    uint64_t last = SDL_GetPerformanceCounter();
+    double acc = 0.0;
+    double cycle_credit = 0.0;
+    bool running = true, paused = false;
+    uint32_t pixels[CHIP8_WIDTH * CHIP8_HEIGHT];
+
+    while (running) {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_QUIT) {
+                running = false;
+            } else if (e.type == SDL_KEYDOWN && !e.key.repeat) {
+                switch (e.key.keysym.scancode) {
+                case SDL_SCANCODE_ESCAPE: running = false; break;
+                case SDL_SCANCODE_P: paused = !paused; break;
+                case SDL_SCANCODE_SPACE:
+                    if (paused) {
+                        chip8_dump(&chip8);
+                        chip8_cycle(&chip8);
+                    }
+                    break;
+                case SDL_SCANCODE_RETURN:       // R is a chip8 key, enter to reset
+                    reset(&chip8, &cfg);
+                    break;
+                default: break;
+                }
+            }
+        }
+    }
+
 }
