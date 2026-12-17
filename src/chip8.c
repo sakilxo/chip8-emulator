@@ -187,7 +187,7 @@ void chip8_cycle(Chip8 *c) {        // fetch
         } else if (nn == 0xA1) {
             if (!c -> keys[c ->V[x] & 0xF]) c -> pc = (c -> pc + 2) & 0xFFF;
         } else {
-            printf(stderr, "unknown opcode %04X \n", op);
+            fprintf(stderr, "unknown opcode %04X \n", op);
         }
         break;
 

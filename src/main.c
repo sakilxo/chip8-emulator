@@ -61,7 +61,7 @@ typedef struct { double phase; }BeepState;
 
 static void audio_callback(void *userdata, Uint8 *stream, int len) {
     BeepState *b = userdata;
-    int16_t *out = (uint16_t *)stream;
+    int16_t *out = (int16_t *)stream;
     int samples = len / (int)sizeof(uint16_t);
 
     for (int i = 0; i < samples; i++) {
@@ -90,7 +90,7 @@ int main(int argc, char **argv) {
     srand((unsigned)time(NULL));
     if (!chip8_load_rom(&chip8, cfg.rom)) return 1;
 
-    if (SDL_Init(SDl_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS) != 0) {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS) != 0) {
         fprintf(stderr, "SDL_Init: %s \n", SDL_GetError());
         return 1;
     }
@@ -114,7 +114,7 @@ int main(int argc, char **argv) {
     want.samples = 512;
     want.callback = audio_callback;
     want.userdata = &beep;
-    SDL_AudioDeviceID audio = SDL_OpenAdudioDevice(NULL, 0, &want, &have, 0);
+    SDL_AudioDeviceID audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
 
     if (!audio) fprintf(stderr, "audio disabled: %s \n", SDL_GetError());
 
