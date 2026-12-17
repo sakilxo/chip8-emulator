@@ -148,6 +148,47 @@ int main(int argc, char **argv) {
                 }
             }
         }
+
+        const Uint8 *kb = SDL_GetKeyboardState(NULL);
+        for (int k = 0; k < 16; k++) chip8.keys[k] = kb[KEYMAP[k]];
+
+        uint64_t now = SDL_GetPerformanceCounter();
+        acc += (double)(now - last) * 1000.0 / (double)freq;
+        last = now;
+        if (acc > 100.0) acc = 100.0;           // dont spiral after a stall
+
+        while (acc >= frame_ms) {
+            acc -= frame_ms;
+            if (paused) continue;       // run ips/60 intruc per 60hz frame
+            cycle_credit += (double)cfg.ips / 60.0;
+            while (cycle_credit >= 1.0) {
+                chip8_cycle(&chip8);
+                cycle_credit -= 1.0;
+            }
+            chip8_tick_timers(&chip8);
+        }
+
+        if (audio) SDL_PauseAudioDevice(audio, !(chip8.sound_timer > 0 && !paused));
+
+        if (chip8.draw_flag) {
+            for (int i = 0; i < CHIP8_WIDTH * CHIP8_HEIGHT; i++)
+                pixels[i] = chip8.display[i] ? COLOR_ON : COLOR_OFF;
+        
+            SDL_UpdateTexture(texture, NULL, pixels, CHIP8_WIDTH * sizeof(uint32_t));
+            chip8.draw_flag = false;
+        }
+
+        SDL_RenderClear(renderer);
+        SDL_RenderCopy(renderer, texture, NULL, NULL);
+        SDL_RenderPresent(renderer);
+        SDL_Delay(1);
     }
+
+    if (audio) SDL_CloseAudioDevice(audio);
+    SDL_DestroyTexture(texture);
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
 
 }
